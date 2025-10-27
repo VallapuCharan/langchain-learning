@@ -1,53 +1,47 @@
+import json
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from langchain import hub
-from langchain.agents import AgentExecutor
-from langchain.agents.react.agent import create_react_agent
-#from langchain_core.output_parsers.pydantic import PydanticOutputParser
-from langchain_core.prompts import PromptTemplate
-from langchain_core.runnables import RunnableLambda
-from langchain_ollama import ChatOllama
+# Changes from old lang chain. (Compare it with langchain_agent branch)
+# 1. We do not need the agent exector because it will be abstracted and it will be running on langgraph
+# 2. We do not need create react agent instead we import the initialize_agent
+# 3. We do not need prompt template because we are not writing custom reach prompt.
+# 4. Runnable Lambda is also not needed because we are gonna directly use build in argument.
+# 5. Remove structed output and react prompt, we do not need them
+# 6. Instead of create reach agent use create agent.
+
+from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
 
-from prompt import REACT_PROMPT_WITH_FORMAT_INSTRUCTIONS
 from schemas import AgentResponse
 
 tools = [TavilySearch()]
-llm = ChatOllama(temperature=0, model="gemma3:1b")
-#llm = ChatOpenAI(temperature=0, model="gpt-4")
-# Instead of pydantic, we can use below to create a new instance of the model which give specific output
-# which is going to be agent response schema
-structured_llm = llm.with_structured_output(AgentResponse)
-react_prompt = hub.pull("hwchase17/react")
+llm = ChatOpenAI(model="gpt-4o")
 
-#output_parser = PydanticOutputParser(pydantic_object=AgentResponse)
-react_prompt_with_format_instructions = PromptTemplate(
-    template=REACT_PROMPT_WITH_FORMAT_INSTRUCTIONS,
-    input_variables=["input", "agent_scratchpad", "tool_names", "tools"],
-).partial(format_instructions="")
 
-agent = create_react_agent(
-    llm=llm,
+agent = create_agent(
+    model=llm,
     tools=tools,
-    prompt=react_prompt_with_format_instructions,
+    response_format=AgentResponse,
 )
-agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
-extract_output = RunnableLambda(lambda x: x["output"])
-#parse_output = RunnableLambda(lambda x: output_parser.parse(x))
-
-chain = agent_executor | extract_output | structured_llm
 
 
 def main():
-    result = chain.invoke(
-        input={
-            "input": "search for 3 job postings for an ai engineer who is good with LLM in the Austin texas area on linkedin and list their details.",
+    result = agent.invoke(
+        {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "search for 3 job postings for an ai engineer using langchain in the bay area on linkedin and list their details",
+                }
+            ]
         }
     )
-    print(result)
+    # Access structured response from the agent .
+    print(result["structured_response"])
 
 
 if __name__ == "__main__":
