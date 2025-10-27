@@ -15,6 +15,8 @@ from langchain_tavily import TavilySearch
 from prompt import REACT_PROMPT_WITH_FORMAT_INSTRUCTIONS
 from schemas import AgentResponse
 
+# NOTE: Below logic is old langchain implementation. New langchain 1.0.2 implementation can be found in Search_Agent_Using_Lanchain_1.x_Version branch.
+# Please compare the two versions for differences.
 tools = [TavilySearch()]
 llm = ChatOllama(temperature=0, model="gemma3:1b")
 #llm = ChatOpenAI(temperature=0, model="gpt-4")
